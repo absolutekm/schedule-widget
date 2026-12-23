@@ -10,7 +10,7 @@ import java.util.Calendar
 class NotifyReceiver : BroadcastReceiver() {
 
     override fun onReceive(ctx: Context, intent: Intent) {
-        checkAndNotify(ctx)
+        if (SettingsStore.isNotifyEnabled(ctx)) checkAndNotify(ctx)
         scheduleNext(ctx)
     }
 
@@ -29,6 +29,7 @@ class NotifyReceiver : BroadcastReceiver() {
         }
 
         fun checkAndNotify(ctx: Context) {
+            if (!SettingsStore.isNotifyEnabled(ctx)) return
             val all = ScheduleStore.getAll(ctx)
             val cal = Calendar.getInstance()
             val dayKey = when (cal.get(Calendar.DAY_OF_WEEK)) {
