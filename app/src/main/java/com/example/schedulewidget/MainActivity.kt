@@ -3,6 +3,7 @@ package com.example.schedulewidget
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -18,6 +19,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var data: MutableMap<String, MutableList<Lesson>>
     private lateinit var listView: LinearLayout
     private lateinit var daySpinner: Spinner
+    private lateinit var btnNotify: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,6 +36,7 @@ class MainActivity : AppCompatActivity() {
         data = ScheduleStore.getAll(this).mapValues { it.value.toMutableList() }.toMutableMap()
         listView = findViewById(R.id.lessonsList)
         daySpinner = findViewById(R.id.daySpinner)
+        btnNotify = findViewById(R.id.btnNotify)
 
         daySpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, dayNames).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
@@ -67,7 +70,46 @@ class MainActivity : AppCompatActivity() {
             showApiDialog()
         }
 
+        updateNotifyButton()
+        btnNotify.setOnClickListener {
+            val now = SettingsStore.isNotifyEnabled(this)
+            SettingsStore.setNotifyEnabled(this, !now)
+            updateNotifyButton()
+            Toast.makeText(this,
+                if (!now) "Уведомления включены" else "Уведомления выключены",
+                Toast.LENGTH_SHORT).show()
+        }
+
+        findViewById<Button>(R.id.btnAddWidget).setOnClickListener {
+            Toast.makeText(this,
+                "Долгое нажатие на рабочий стол → Виджеты → Расписание. Можно добавить сколько угодно плиток.",
+                Toast.LENGTH_LONG).show()
+        }
+
+        findViewById<Button>(R.id.btnSupport).setOnClickListener {
+            openTelegram("aoswat")
+        }
+
         renderList()
+    }
+
+    private fun updateNotifyButton() {
+        val on = SettingsStore.isNotifyEnabled(this)
+        btnNotify.text = if (on) "Уведомления: ВКЛ" else "Уведомления: ВЫКЛ"
+    }
+
+    private fun openTelegram(user: String) {
+        val tgUri = Uri.parse("tg://resolve?domain=$user")
+        val webUri = Uri.parse("https://t.me/$user")
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, tgUri))
+        } catch (e: Exception) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, webUri))
+            } catch (e2: Exception) {
+                Toast.makeText(this, "Не удалось открыть Telegram", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun showApiDialog() {
