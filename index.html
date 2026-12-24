@@ -193,6 +193,7 @@
   <button data-tab="today" class="active"><span class="ico">📅</span>Сегодня</button>
   <button data-tab="week"><span class="ico">🗂️</span>Неделя</button>
   <button data-tab="grades"><span class="ico">📊</span>Оценки</button>
+  <button data-tab="widget"><span class="ico">📲</span>Виджет</button>
   <button data-tab="settings"><span class="ico">⚙️</span>Настройки</button>
 </div>
 
@@ -342,6 +343,13 @@ function minsToNextSchool(){
 function escapeHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function todayKey(){const d=new Date();return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;}
 
+/* PWA-установка: ловим системный запрос */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
+
 let activeTab='today';
 
 function renderToday(){
@@ -462,24 +470,25 @@ function renderWeek(){
       .map(l=>{
         const s=toMin(l.start), e=toMin(l.end);
         let c='lesson';
-        if(isToday && now>=s && now<=e) c+=' now';
-        else if(isToday && now>e) c+=' past';
-        return `<div class="${c}">
-          <div class="num">${l.n}</div>
-          <div class="body">
-            <div class="subj">${escapeHtml(l.subject)}</div>
+        if(isToday && now>=s && now<=e) c+=' now';      let c='lesson';
+      if(isToday && now>=s && now<=e) c+=' now';
+      else if(isToday && now>e) c+=' past';
+      return `<div class="${c}">
+        <div class="num">${l.n}</div>
+        <div class="body">
+          <div class="subj">${escapeHtml(l.subject)}</div>
           <div class="meta"><span>${fmtTime(l.start)}–${fmtTime(l.end)}</span>
             <span class="room">${l.room?'каб. '+escapeHtml(l.room):''}</span></div>
         </div>
       </div>`;
     }).join('');
 
-    html += `<div class="${cls}">
+    html+=`<div class="${cls}">
       <div class="dayname">${DAY_RU[k]} ${isToday?'<small>сегодня</small>':''}</div>
       ${lessonsHtml || '<div class="empty">Все уроки прошли</div>'}
     </div>`;
   }
-  html += `<button class="big-btn blue" onclick="openEdit()">Редактировать расписание</button>`;
+  html+=`<button class="big-btn blue" onclick="openEdit()">Редактировать расписание</button>`;
   return html;
 }
 
@@ -500,6 +509,23 @@ function renderGrades(){
     </div>`;
   }
   return html;
+}
+
+function renderWidgetTab(){
+  return `
+    <div class="daycard">
+      <div class="dayname">Виджет на рабочий стол</div>
+      <div class="empty">
+        Поставь иконку «сейчас урок» на рабочий стол.<br>
+        Плитку-виджет Android умеет только APK — из этого приложения она не ставится (ограничение Android).
+      </div>
+      <button class="big-btn blue" onclick="openWidgetPage()">Открыть экран «сейчас урок»</button>
+      <button class="big-btn gray" onclick="openHomeScreen()">Добавить иконку на главный экран</button>
+      <div class="hint">
+        Если окно установки не появилось — в Chrome: ⋮ → «Добавить на главный экран» / «Установить приложение».
+      </div>
+    </div>
+  `;
 }
 
 function renderSettings(){
@@ -577,6 +603,7 @@ function renderCurrentTab(){
   if(activeTab==='today') content.innerHTML=renderToday();
   else if(activeTab==='week') content.innerHTML=renderWeek();
   else if(activeTab==='grades') content.innerHTML=renderGrades();
+  else if(activeTab==='widget') content.innerHTML=renderWidgetTab();
   else content.innerHTML=renderSettings();
 }
 
@@ -587,6 +614,16 @@ document.querySelectorAll('.bottom-nav button').forEach(b=>{
     renderCurrentTab();
   };
 });
+
+window.openWidgetPage=()=>{ location.href='widget.html'; };
+window.openHomeScreen=()=>{
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; });
+  } else {
+    alert('В Chrome: меню ⋮ → «Добавить на главный экран» (или «Установить приложение»).');
+  }
+};
 
 window.toggleNotify=()=>{ SETTINGS.notify=!SETTINGS.notify; saveSettings(); renderCurrentTab(); };
 window.toggleSound=()=>{ SETTINGS.sound=!SETTINGS.sound; saveSettings(); renderCurrentTab(); };
